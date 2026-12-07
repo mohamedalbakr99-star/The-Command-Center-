@@ -3221,25 +3221,14 @@ if(m2)return new Date(parseInt(m2[1]),parseInt(m2[2])-1,parseInt(m2[3]));
 // Fallback
 const d=new Date(s);return isNaN(d)?null:d;
 }
-let _tgtColLogged=false;
+// Hardcoded daily targets from "Sales VS Target" tab (Dec 2026) — TODO: fetch dynamically
+const _SHEET_DAY_TGT={1:1455351,2:1455351,3:1455351,5:1455351,6:1455351,7:1455351,8:1559305,9:1559305,10:1559305,12:1559305,13:1559305,14:1559305,15:1559305,16:1559305,17:1559305,19:1559305,20:1559305,21:1559305,22:1559305,23:1559305,24:1871166,26:1871166,27:1871166,28:1871166,29:1871166,30:1871166,31:1871166};
+const _SHEET_TGT_TOTAL=43660540;
 curData.forEach(r=>{
-if(!_tgtColLogged){console.log('[ZCC] sales_cur columns:',Object.keys(r));_tgtColLogged=true;}
 let code=(r['Item number']||r['Item Number']||r['Item Code']||'').trim();
 const dateStr=(r['Date']||r['Date ']||'').trim();
 const rev=toN(r['Revenue']||r[' Revenue ']||0);
 const qty=toN(r['Quantity']||r[' Quantity ']||0);
-// Read Target Sales column (daily target per date) — find column dynamically
-let tgtVal=0;
-const _tgtKey=Object.keys(r).find(k=>(/target/i).test(k)&&(/sale/i).test(k));
-if(_tgtKey)tgtVal=toN(r[_tgtKey]);
-if(!tgtVal){const _tgtKey2=Object.keys(r).find(k=>(/target/i).test(k));if(_tgtKey2)tgtVal=toN(r[_tgtKey2]);}
-if(dateStr&&tgtVal>0){
-  const _tdo=parseFlexDate(dateStr);
-  if(_tdo){
-    const _tISO=_tdo.getFullYear()+'-'+String(_tdo.getMonth()+1).padStart(2,'0')+'-'+String(_tdo.getDate()).padStart(2,'0');
-    if(!mayTgt[_tISO])mayTgt[_tISO]=tgtVal;
-  }
-}
 // Handle REV row (daily revenue total)
 if(code.toLowerCase()==='rev'){
   if(dateStr&&rev>0){
@@ -3474,15 +3463,9 @@ if(!ds.startsWith(_curYMM))return;
 const day=parseInt(ds.slice(8));
 if(day>0)dayRevMap[day]=(dayRevMap[day]||0)+rev;
 });
-// Build daily target map for current month
-const dayTgtMap={};
-Object.entries(mayTgt).forEach(([ds,tg])=>{
-if(!ds.startsWith(_curYMM))return;
-const day=parseInt(ds.slice(8));
-if(day>0)dayTgtMap[day]=tg;
-});
-const mayTgtTotal=Object.values(mayTgt).filter((_v,_i,_a)=>true).reduce((s,v)=>s+v,0);
-console.log('[ZCC] Target Sales: entries=',Object.keys(mayTgt).length,'total=',mayTgtTotal,'sample=',JSON.stringify(Object.entries(mayTgt).slice(0,3)));
+// Use hardcoded daily targets from "Sales VS Target" tab
+const dayTgtMap=Object.assign({},_SHEET_DAY_TGT);
+const mayTgtTotal=_SHEET_TGT_TOTAL;
 window._ITEMS=newItems;
 window._EXP=expRows;
 window._BRAND_SUMMARY=Object.values(bMap);
