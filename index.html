@@ -3221,13 +3221,18 @@ if(m2)return new Date(parseInt(m2[1]),parseInt(m2[2])-1,parseInt(m2[3]));
 // Fallback
 const d=new Date(s);return isNaN(d)?null:d;
 }
+let _tgtColLogged=false;
 curData.forEach(r=>{
+if(!_tgtColLogged){console.log('[ZCC] sales_cur columns:',Object.keys(r));_tgtColLogged=true;}
 let code=(r['Item number']||r['Item Number']||r['Item Code']||'').trim();
 const dateStr=(r['Date']||r['Date ']||'').trim();
 const rev=toN(r['Revenue']||r[' Revenue ']||0);
 const qty=toN(r['Quantity']||r[' Quantity ']||0);
-// Read Target Sales column (daily target per date)
-const tgtVal=toN(r['Target Sales']||r['Target Sales ']||0);
+// Read Target Sales column (daily target per date) — find column dynamically
+let tgtVal=0;
+const _tgtKey=Object.keys(r).find(k=>(/target/i).test(k)&&(/sale/i).test(k));
+if(_tgtKey)tgtVal=toN(r[_tgtKey]);
+if(!tgtVal){const _tgtKey2=Object.keys(r).find(k=>(/target/i).test(k));if(_tgtKey2)tgtVal=toN(r[_tgtKey2]);}
 if(dateStr&&tgtVal>0){
   const _tdo=parseFlexDate(dateStr);
   if(_tdo){
@@ -3477,6 +3482,7 @@ const day=parseInt(ds.slice(8));
 if(day>0)dayTgtMap[day]=tg;
 });
 const mayTgtTotal=Object.values(mayTgt).filter((_v,_i,_a)=>true).reduce((s,v)=>s+v,0);
+console.log('[ZCC] Target Sales: entries=',Object.keys(mayTgt).length,'total=',mayTgtTotal,'sample=',JSON.stringify(Object.entries(mayTgt).slice(0,3)));
 window._ITEMS=newItems;
 window._EXP=expRows;
 window._BRAND_SUMMARY=Object.values(bMap);
